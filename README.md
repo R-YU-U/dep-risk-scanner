@@ -1,29 +1,177 @@
 # Dependency Risk Scanner
 
-#### Video Demo: https://youtu.be/REPLACE_WITH_YOUR_VIDEO_URL
+![Next.js](https://img.shields.io/badge/Next.js-16-black)
+![Go](https://img.shields.io/badge/Go-1.25-blue)
 
-#### Description:
+Dependency Risk Scanner is a full-stack security project designed to give developers a fast, practical way to inspect dependency risk before release. The app accepts dependency manifests instead of full source code, which keeps scans lightweight and easy to run during normal development workflows. For now, it supports package.json and go.mod, covering two common ecosystems in student and startup projects: JavaScript/TypeScript and Go.
 
-Dependency Risk Scanner is a full-stack security utility that helps developers evaluate third-party package risk before shipping code. The project accepts a dependency manifest file, extracts package names and versions, queries the Open Source Vulnerabilities (OSV) database, and presents the results in a clean interface with both raw findings and an AI-generated summary. The goal is to make vulnerability review practical for day-to-day development, especially for small teams and students who may not have a full DevSecOps toolchain.
+## Features
 
-At a high level, the application has two major parts: a Go backend and a Next.js frontend. The backend handles parsing, vulnerability lookups, risk classification, and AI summarization. The frontend focuses on the user experience: file upload, scan status, filtering by severity, and readable per-package risk cards. I chose this split because Go is excellent for concurrent API calls and lightweight server behavior, while Next.js makes it easy to build a responsive interface with reusable components.
+- Upload package.json or go.mod using drag-and-drop or click-to-browse
+- Parse npm and Go dependency files and normalize versions for lookup
+- Run concurrent vulnerability queries against OSV.dev for fast scanning
+- Generate an AI security summary with overall risk and remediation recommendations
+- View color-coded severity cards (Critical, High, Medium, Low/Clean)
+- Filter results by severity to prioritize high-risk packages
+- Copy fix commands directly from the UI for faster remediation
 
-The backend entry point is backend/main.go. This file sets up the Gin web server, loads environment variables, enables CORS for local frontend-backend communication, and registers the main API endpoint POST /scan. It also exposes GET /health so the service can be verified quickly during development or deployment. I intentionally kept main.go narrow in scope so application wiring and business logic remain separate.
+## Tech Stack
 
-The most important backend logic lives in backend/handlers/scan.go. This handler receives a multipart upload under the file field, reads the file content, and routes parsing based on filename. Currently it supports package.json and go.mod, which cover JavaScript/TypeScript and Go projects. After parsing dependencies, it calls the OSV layer to fetch vulnerability data, then calls the AI summary layer to produce an overall risk rating and practical recommendations. The response sent back to the frontend includes both detailed dependency-level findings and the top-level AI summary, which keeps the UI simple while still exposing full context.
+- Frontend - Next.js 16, React 19, TypeScript
+- Backend - Go 1.25, Gin, gin-contrib/cors
+- AI - Google Gemini API
+- Vulnerability Data - OSV.dev API
 
-Dependency parsing is implemented in backend/parser/deps.go. ParsePackageJSON reads dependencies and devDependencies from JSON and normalizes version prefixes like ^ or ~. ParseGoMod handles both single-line require statements and block-style require sections, while ignoring indirect dependencies for cleaner first-pass results. A dedicated ParseGoModLine helper keeps parsing concerns modular and testable. One design trade-off I considered was whether to include indirect Go dependencies; I left them out because surfacing only direct dependencies provides clearer actionability for users and avoids overwhelming first-time users with transitive noise.
+## Prerequisites
 
-OSV integration is implemented in backend/osv/client.go. The file defines request and response structs that mirror OSV payloads, performs POST calls to the OSV query API, and maps those results into frontend-friendly objects. The key implementation decision here was concurrency: FetchAll launches goroutines so dependency lookups run in parallel. This significantly reduces total scan time when files include many packages. The code also computes worstSeverity per dependency and extracts severity from several possible fields (database-specific values, severity lists, and affected package metadata) because real-world advisory data can be inconsistent across ecosystems.
+- Node.js 18+
+- npm 9+
+- Go 1.21+ (project currently uses Go 1.25)
+- A Google AI Studio API key for Gemini
 
-AI summarization is implemented in backend/ai/summarize.go. After vulnerabilities are collected, buildPrompt compacts the scan into a security-focused prompt that includes total vulnerable packages, counts by severity, and top vulnerable dependencies. The service calls Google Gemini via generateContent and expects a strict JSON object in return. I added defensive parsing so the application remains stable even if the model wraps output in markdown or returns unexpected formatting. If the AI call fails, the handler still returns scan results and a safe fallback summary. This was an intentional reliability decision: vulnerability data should never be hidden by a model outage.
+## Getting Started
 
-On the frontend, the main page in frontend/app/page.tsx orchestrates the user flow. It tracks loading, error, selected file name, scan response, and severity filter state. Once a file is uploaded, it calls the API client and renders a composed dashboard: AI summary banner, severity counts, filter controls, and dependency cards. It also sorts dependencies by severity so high-priority findings appear first. This ordering supports a triage mindset and avoids burying critical issues in long lists.
+1. Clone the repository
 
-The frontend component structure keeps concerns clean. frontend/components/UploadZone.tsx manages drag-and-drop and basic file validation. frontend/components/AISummary.tsx presents the AI risk label and recommendations with severity-aware styling. frontend/components/StatsBar.tsx gives a quick numeric overview of critical/high/medium/clean packages. frontend/components/FilterBar.tsx enables targeted viewing by severity bucket. frontend/components/RiskCard.tsx renders package metadata, per-vulnerability summaries, and a copyable upgrade command (npm install <pkg>@latest or go get <pkg>@latest) to streamline remediation.
+```bash
+git clone https://github.com/yourname/dep-risk-scanner.git
+cd dep-risk-scanner
+```
 
-The frontend data contract is centralized in frontend/lib/types.ts, which defines shared interfaces for vulnerabilities, dependencies, AI summary data, and the full scan response. API interaction is in frontend/lib/api.ts, where scanFile posts multipart form data to the backend URL configured by NEXT_PUBLIC_API_URL. Centralizing these concerns improves maintainability and makes it easier to evolve the schema without hunting through UI code.
+2. Set up and run the backend
 
-From a design perspective, I debated whether to build this as a command-line tool or web app. A CLI might be faster for senior engineers, but I chose a browser-based workflow because it is easier to demonstrate, easier for mixed-skill teams to use, and better for educational contexts. I also considered whether to use static severity scoring only, but AI recommendations add contextual guidance that can help users prioritize remediation even when they are not security experts.
+```bash
+cd backend
+go mod download
+```
 
-In summary, Dependency Risk Scanner combines deterministic vulnerability data with AI-assisted interpretation. The deterministic layer (parser + OSV lookup + severity normalization) ensures technical accuracy and reproducibility. The AI layer improves accessibility by converting raw findings into actionable next steps. Together, they provide a practical security review tool that is lightweight, understandable, and extensible. Future improvements could include support for additional lockfile formats, historical scan comparison, authenticated usage limits, and exporting reports for CI/CD pipelines.
+Create backend/.env with this content:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-2.5-flash
+PORT=8080
+```
+
+Then start the backend server:
+
+```bash
+go run main.go
+```
+
+3. Set up and run the frontend
+
+```bash
+cd ../frontend
+npm install
+```
+
+Create frontend/.env.local with this content:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8080
+```
+
+Then start the frontend server:
+
+```bash
+npm run dev
+```
+
+4. Open the app
+
+Navigate to http://localhost:3000
+
+## Environment Variables
+
+### Backend (backend/.env)
+
+| Variable       | Required | Description                                   |
+| -------------- | -------- | --------------------------------------------- |
+| GEMINI_API_KEY | Yes      | API key used to call Google Gemini            |
+| GEMINI_MODEL   | No       | Gemini model name (default: gemini-2.5-flash) |
+| PORT           | No       | Backend port (default: 8080)                  |
+
+### Frontend (frontend/.env.local)
+
+| Variable            | Required | Description                                           |
+| ------------------- | -------- | ----------------------------------------------------- |
+| NEXT_PUBLIC_API_URL | Yes      | Backend base URL (for example: http://localhost:8080) |
+
+## Usage
+
+1. Drop a package.json or go.mod file into the upload zone
+2. Wait while the app parses dependencies and fetches OSV vulnerability data
+3. Review the AI summary banner for overall risk and top recommendations
+4. Use the filter bar to focus on Critical, High, Medium, or Clean packages
+5. Open dependency cards and copy fix commands to begin remediation
+
+## API Reference
+
+### POST /scan
+
+Scans an uploaded dependency file for vulnerabilities and returns per-package results plus an AI summary.
+
+Request content type: multipart/form-data
+
+| Field | Type | Description                   |
+| ----- | ---- | ----------------------------- |
+| file  | File | A package.json or go.mod file |
+
+Response: 200 OK
+
+```json
+{
+  "deps": [
+    {
+      "name": "lodash",
+      "version": "4.17.4",
+      "ecosystem": "npm",
+      "worstSeverity": "CRITICAL",
+      "vulns": [
+        {
+          "id": "GHSA-xxxx-yyyy-zzzz",
+          "summary": "Prototype pollution vulnerability",
+          "severity": "HIGH",
+          "packageName": "lodash",
+          "vulnerableVersionRange": "SEMVER: introduced 0, fixed 4.17.21"
+        }
+      ]
+    }
+  ],
+  "aiSummary": {
+    "overallRisk": "HIGH",
+    "recommendations": ["Upgrade lodash to 4.17.21 or newer"]
+  }
+}
+```
+
+## Project Structure
+
+```text
+dep-risk-scanner/
+├── backend/
+│   ├── main.go
+│   ├── handlers/
+│   │   └── scan.go
+│   ├── osv/
+│   │   └── client.go
+│   ├── ai/
+│   │   └── summarize.go
+│   └── parser/
+│       └── deps.go
+├── frontend/
+│   ├── app/
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── AISummary.tsx
+│   │   ├── FilterBar.tsx
+│   │   ├── RiskCard.tsx
+│   │   ├── StatsBar.tsx
+│   │   └── UploadZone.tsx
+│   └── lib/
+│       ├── api.ts
+│       └── types.ts
+└── README.md
+```
