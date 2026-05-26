@@ -6,7 +6,6 @@ interface Props {
 
 export default function StatsBar({ deps }: Props) {
   // Count how many deps fall into each severity bucket
-  // .filter() works like JavaScript's array filter
   const counts = {
     critical: deps.filter(d => d.worstSeverity === 'CRITICAL').length,
     high:     deps.filter(d => d.worstSeverity === 'HIGH').length,

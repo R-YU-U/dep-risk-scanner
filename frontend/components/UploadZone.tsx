@@ -11,7 +11,6 @@ export default function UploadZone({ onFileSelect, isLoading }: Props) {
   const [isDragging, setIsDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null) 
 
-  // Called when user drops a file onto the zone
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault() 
     setIsDragging(false)
@@ -20,7 +19,6 @@ export default function UploadZone({ onFileSelect, isLoading }: Props) {
     if (file) validateAndSelect(file)
   }
 
-  // Called when user picks a file via the dialog
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) validateAndSelect(file)

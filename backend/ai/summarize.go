@@ -49,7 +49,6 @@ func Summarize(results []osv.DepResult) (AISummary, error) {
 		return AISummary{}, fmt.Errorf("GEMINI_API_KEY not set")
 	}
 
-	// 1. Sanitize the model name (removes any accidental spaces or newlines)
 	model := strings.TrimSpace(os.Getenv("GEMINI_MODEL"))
 	if model == "" {
 		model = "gemini-1.5-flash"
@@ -70,8 +69,6 @@ func Summarize(results []osv.DepResult) (AISummary, error) {
 		return AISummary{}, err
 	}
 
-	// 2. USE v1beta INSTEAD OF v1
-	// This is the most common fix for the 404 error with 1.5 models
 	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", model, apiKey)
 
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(bodyBytes))
@@ -165,7 +162,6 @@ func buildPrompt(results []osv.DepResult) string {
 }
 
 func parseAIResponse(text string) AISummary {
-	// Remove markdown code blocks if the AI adds them (e.g., ```json ... ```)
 	text = strings.TrimSpace(text)
 	text = strings.TrimPrefix(text, "```json")
 	text = strings.TrimPrefix(text, "```")

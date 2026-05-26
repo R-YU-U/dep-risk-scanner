@@ -27,7 +27,6 @@ export default function RiskCard({ dep }: Props) {
   const badge = badgeStyle[severity];
   const vulns = Array.isArray(dep.vulns) ? dep.vulns : [];
 
-  // Get the highest CVSS score from a vuln's severity array
   const getScore = (
     scores:
       | { type: string; score: string }[]
@@ -49,7 +48,6 @@ export default function RiskCard({ dep }: Props) {
     return nums.length ? Math.max(...nums).toFixed(1) : null;
   };
 
-  // Copy fix command to clipboard
   const copyFix = (pkg: string, ecosystem: string) => {
     const cmd =
       ecosystem === "npm"
@@ -178,7 +176,7 @@ export default function RiskCard({ dep }: Props) {
         );
       })}
 
-      {/* Copy fix button — only shown if there are vulns */}
+      {/* Copy fix button */}
       {vulns.length > 0 && (
         <button
           onClick={() => copyFix(dep.name, dep.ecosystem)}

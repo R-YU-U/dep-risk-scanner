@@ -20,28 +20,22 @@ type ScanResponse struct {
 }
 
 // Scan is the handler function for POST /scan
-// *gin.Context is Gin's equivalent of (req, res) in Express.js
 func Scan(c *gin.Context) {
-    // Read the uploaded file
-    // c.Request.FormFile works like multer in Node — gets the file from multipart form
     file, header, err := c.Request.FormFile("file")
     if err != nil {
-        // c.JSON is like res.json() in Express
         c.JSON(http.StatusBadRequest, gin.H{"error": "No file uploaded"})
-        return // in Go, you return early to stop execution (no else needed)
+        return 
     }
     defer file.Close()
 
-    // Read all the file bytes into memory
     fileBytes, err := io.ReadAll(file)
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read file"})
         return
     }
 
-    content := string(fileBytes) // convert bytes to string
+    content := string(fileBytes) 
 
-    // Detect file type by name and parse accordingly
     var deps []parser.Dependency
     filename := strings.ToLower(header.Filename)
 
@@ -64,13 +58,10 @@ func Scan(c *gin.Context) {
         return
     }
 
-    // Fetch vulnerability data for all deps concurrently
     results := osv.FetchAll(deps)
 
-    // Ask Claude for a summary
     summary, err := ai.Summarize(results)
     if err != nil {
-        // Log the error for debugging and return a safe fallback
         log.Printf("ai.Summarize failed: %v", err)
         summary = ai.AISummary{
             OverallRisk:     "UNKNOWN",
@@ -78,7 +69,6 @@ func Scan(c *gin.Context) {
         }
     }
 
-    // Return everything to the frontend
     c.JSON(http.StatusOK, ScanResponse{
         Deps:      results,
         AISummary: summary,

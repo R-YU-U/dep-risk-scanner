@@ -116,7 +116,6 @@ func FetchAll(deps []parser.Dependency) []DepResult {
                 WorstSeverity: calcWorstSeverity(vulns),
             }
 
-            // Lock before writing to the shared slice
             mu.Lock()
             results[index] = result
             mu.Unlock()
@@ -124,7 +123,7 @@ func FetchAll(deps []parser.Dependency) []DepResult {
         }(i, dep)
     }
 
-    wg.Wait() // block here until all goroutines call wg.Done()
+    wg.Wait() 
 
     return results
 }
@@ -209,10 +208,6 @@ func calcWorstSeverity(vulns []OsvVuln) string {
     }
 
     return worst
-}
-
-func normalizeEcosystem(ecosystem string) string {
-    return strings.TrimSpace(ecosystem)
 }
 
 func normalizeSeverity(severity string) string {

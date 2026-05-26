@@ -89,21 +89,19 @@ func ParseGoMod(content string) ([]Dependency, error) {
 	return deps, nil
 }
 
-// parseGoModLine parses one line like: github.com/gin-gonic/gin v1.9.1
 func ParseGoModLine(line string) *Dependency {
-	// Skip indirect deps and blank lines
     if strings.Contains(line, "// indirect") || line == "" {
         return nil
     }
 
-	parts := strings.Fields(line) // split by whitespace
+	parts := strings.Fields(line)
 	if len(parts) < 2 {
 		return nil
 	}
 
 	return &Dependency{
 		Name:      parts[0],
-		Version:   strings.TrimPrefix(parts[1], "V"), // strip leading "v" from "v1.9.1"
+		Version:   strings.TrimPrefix(parts[1], "V"),
 		Ecosystem: "Go",
 	}
 }

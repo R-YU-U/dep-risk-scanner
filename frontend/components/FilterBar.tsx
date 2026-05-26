@@ -1,6 +1,5 @@
 import { SeverityLevel } from '../lib/types'
 
-// null means "show all"
 export type FilterValue = SeverityLevel | null
 
 interface Props {
